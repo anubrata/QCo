@@ -262,6 +262,8 @@
 <dialog id="shareDlg" aria-label="Share">
   <div class="dlgHead"><h2>Share</h2><button id="shClose" aria-label="Close">×</button></div>
   <p class="tip">Tick what to send. The codebook and the project settings are always included, so the coding you send has every code it needs.</p>
+  <label class="choice"><input type="checkbox" id="shUsed" checked> Only include the codes used in the coding I send</label>
+  <p class="tip">When this is ticked, the shared codebook holds just those codes and the codes above them. Codes that the chosen coding does not use are left out. Your collaborator's own codes are never removed.</p>
   <div class="shAll">
     <label><input type="checkbox" id="shAllC"> All coding</label>
     <label><input type="checkbox" id="shAllT"> All transcripts</label>

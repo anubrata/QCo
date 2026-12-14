@@ -250,6 +250,30 @@ class TestPartialSharing(Base):
         self.assertEqual(m["coding"], ["G1/Interview2"])
         self.assertIn("G1/Interview2", m["transcript_hashes"])
 
+    def test_used_codes_only(self):
+        # Ana adds a code nobody uses; the trimmed codebook must leave it out
+        self.ed.code({"op": "add", "parent": "", "name": "Unused here", "description": "x"})
+        data = export_bytes(self.p, "Ana", coding=["G1/Interview2"], transcripts=[], used_codes_only=True)
+        z = zipfile.ZipFile(io.BytesIO(data))
+        sent = json.loads(z.read("coding/G1.json"))["sessions"]["Interview2"]
+        used = {c for e in sent for c in e["codes"]}
+        from qco.project import tree_paths
+        kept = set(tree_paths(json.loads(z.read("codebook.json"))["codes"]))
+        self.assertTrue(used <= kept)
+        self.assertNotIn("Unused here", kept)
+        # every kept code is used or sits above a used one
+        for k in kept:
+            self.assertTrue(any(u == k or u.startswith(k + " > ") for u in used), k)
+        self.assertLess(len(kept), len(self.p.code_paths()))
+        self.assertEqual(json.loads(z.read("qco-share.json"))["codebook"], "used codes")
+        # the full codebook is still sent by default, and Ben keeps all his codes on receiving
+        full = json.loads(zipfile.ZipFile(io.BytesIO(export_bytes(self.p, "Ana"))).read("codebook.json"))
+        self.assertIn("Unused here", tree_paths(full["codes"]))
+        before = set(self.ben.code_paths())
+        from qco.share import apply_update
+        apply_update(self.ben, data, {"G1/Interview2": "merge"}, by="Ben")
+        self.assertTrue(before <= set(self.ben.code_paths()))
+
     def test_preview_and_each_choice(self):
         # Ana adds a code and uses it; Ben edits a different excerpt of the same session later
         self.ed.code({"op": "add", "parent": "", "name": "Weather", "description": "Rain, heat, frost."})

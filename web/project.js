@@ -351,7 +351,7 @@ function shareCount() {
   const nc = c.filter((x) => x.checked).length, nt = t.filter((x) => x.checked).length;
   $("shAllC").checked = nc === c.length; $("shAllC").indeterminate = nc > 0 && nc < c.length;
   $("shAllT").checked = nt === t.length; $("shAllT").indeterminate = nt > 0 && nt < t.length;
-  $("shCount").textContent = `${nc} of ${c.length} coded sessions and ${nt} of ${t.length} transcripts will be sent, with the codebook.`;
+  $("shCount").textContent = `${nc} of ${c.length} coded sessions and ${nt} of ${t.length} transcripts will be sent, with ${$("shUsed").checked ? "the codes they use" : "the whole codebook"}.`;
 }
 
 async function downloadShare() {
@@ -360,7 +360,8 @@ async function downloadShare() {
   const everything = c.every((x) => x.checked) && t.every((x) => x.checked);
   try {
     const r = await fetch("api/share", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(everything ? {} : { coding: pick(c), transcripts: pick(t) }) });
+      body: JSON.stringify({ ...(everything ? {} : { coding: pick(c), transcripts: pick(t) }),
+                             used_codes_only: $("shUsed").checked }) });
     if (!r.ok) throw new Error((await r.json()).error || `Server error ${r.status}`);
     const name = (r.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/)?.[1] || "project.qco";
     const url = URL.createObjectURL(await r.blob());
@@ -617,6 +618,7 @@ function setupProjectUI() {
   $("pdShare").onclick = () => { $("projectDlg").close(); openShare(); };
   $("shAllC").onchange = () => { for (const x of shareBoxes("c")) x.checked = $("shAllC").checked; shareCount(); };
   $("shAllT").onchange = () => { for (const x of shareBoxes("t")) x.checked = $("shAllT").checked; shareCount(); };
+  $("shUsed").onchange = shareCount;
   $("shGo").onclick = downloadShare;
   $("shCancel").onclick = $("shClose").onclick = () => $("shareDlg").close();
   $("pdReceive").onchange = () => {

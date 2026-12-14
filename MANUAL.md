@@ -388,6 +388,10 @@ if your collaborator already has the transcripts, untick **All transcripts**
 and send only coding.
 
 The codebook and the project settings are always included, whatever you tick.
+By default, the box **Only include the codes used in the coding I send** is ticked.
+The shared codebook then holds only the codes that the chosen coding uses, plus the codes above them in the tree.
+Untick it to send the whole codebook.
+On the receiving side, codes are only ever added, so a smaller codebook never removes your collaborator's codes.
 The codebook is needed to show the coding: every code your excerpts use must be
 in it. It also carries the code descriptions and the log of codebook changes.
 

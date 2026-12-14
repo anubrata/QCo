@@ -485,7 +485,8 @@ def make_handler(app):
                     app.pending = None
                     return self.ok({})
                 if path == "/api/share":
-                    body = export_bytes(app.project, app.prefs["name"], req.get("coding"), req.get("transcripts"))
+                    body = export_bytes(app.project, app.prefs["name"], req.get("coding"), req.get("transcripts"),
+                                        used_codes_only=bool(req.get("used_codes_only")))
                     name = export_name(app.project, partial=req.get("coding") is not None or req.get("transcripts") is not None)
                     return self.send_bytes(200, body, "application/zip", {
                         "Content-Disposition": f"attachment; filename=\"{name}\"; filename*=UTF-8''{quote(name)}"})

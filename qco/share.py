@@ -4,7 +4,8 @@ A .qco file is a zip of some or all of the project's own files:
 qco-project.json, codebook.json, transcripts/ and coding/. Nothing from .qco/
 is included, because the receiving side rebuilds it. The sender chooses which
 sessions' coding and which transcripts go in; the codebook and the project
-file always do.
+file always do. The sender can also cut the codebook down to the codes that
+the chosen coding uses (and their parents), so the file shows nothing else.
 
 A manifest (qco-share.json) records who exported the file, when, the
 project's ID, what was chosen, and a SHA-256 checksum of every file. For each
@@ -24,6 +25,7 @@ import datetime as dt
 import hashlib
 import io
 import json
+import re
 import zipfile
 from pathlib import Path, PurePosixPath
 
@@ -60,9 +62,36 @@ def shareable(project: Project):
     return pairs
 
 
-def export_bytes(project: Project, by="", coding=None, transcripts=None):
+def _used_regex(path):
+    # a path in a log entry, not followed by a longer path that starts with it
+    return re.compile(re.escape(path) + r"(?! > )")
+
+
+def trim_codebook(doc, used):
+    """A copy of the codebook with only the codes in used (full paths) and the
+    parents above them. Log entries are kept only if they name a kept code."""
+    def walk(nodes, prefix):
+        out = []
+        for n in nodes:
+            path = prefix + [n["code"]]
+            kids = walk(n.get("children", []), path)
+            if kids or " > ".join(path) in used:
+                m = {k: v for k, v in n.items() if k != "children"}
+                if kids:
+                    m["children"] = kids
+                out.append(m)
+        return out
+    codes = walk(doc.get("codes", []), [])
+    kept = list(tree_paths(codes))
+    log = [e for e in doc.get("log", [])
+           if any(_used_regex(p).search(str(e.get("text", ""))) for p in kept)]
+    return {**doc, "codes": codes, "log": log}
+
+
+def export_bytes(project: Project, by="", coding=None, transcripts=None, used_codes_only=False):
     """Make a .qco file. coding and transcripts are lists of "participant/session";
-    None means all of them. The codebook and project file are always included."""
+    None means all of them. The codebook and project file are always included.
+    If used_codes_only, the codebook holds only the codes the sent coding uses."""
     pairs = shareable(project)
     want_c = pairs if coding is None else {_pair(k) for k in coding}
     want_t = pairs if transcripts is None else {_pair(k) for k in transcripts}
@@ -73,7 +102,7 @@ def export_bytes(project: Project, by="", coding=None, transcripts=None):
         f = project.transcript_path(pid, sid)
         if f.is_file():
             members[f"transcripts/{pid}/{sid}.txt"] = f.read_bytes()
-    sent_coding, hashes = [], {}
+    sent_coding, hashes, used = [], {}, set()
     for pid in sorted({p for p, _ in want_c}):
         path = project.coding_path(pid)
         if not path.is_file():
@@ -86,15 +115,21 @@ def export_bytes(project: Project, by="", coding=None, transcripts=None):
             members[f"coding/{pid}.json"] = path.read_bytes()  # whole file: keep it byte for byte
         else:
             members[f"coding/{pid}.json"] = dump({**doc, "sessions": chosen}).encode("utf-8")
+        for es in chosen.values():
+            for e in es:
+                used.update(e.get("codes", []))
         for sid in chosen:
             sent_coding.append(_key(pid, sid))
             t = project.transcript_path(pid, sid)
             if t.is_file():
                 hashes[_key(pid, sid)] = sha256(t)
+    if used_codes_only:
+        members[CODEBOOK_FILE] = dump(trim_codebook(project.codebook(), used)).encode("utf-8")
     sent_t = sorted(_key(*Package.tpair(r)) for r in members if r.startswith("transcripts/"))
     manifest = {"format": "qco-share", "version": 2, "project": project.name, "project_id": pid_,
                 "exported_at": now(), "exported_by": by,
                 "partial": not (want_c >= pairs and want_t >= pairs),
+                "codebook": "used codes" if used_codes_only else "all codes",
                 "coding": sorted(sent_coding), "transcripts": sent_t, "transcript_hashes": hashes,
                 "files": {rel: _hash(b) for rel, b in members.items()}}
     buf = io.BytesIO()
