@@ -5,6 +5,7 @@
 <title>QCo</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="viewer.css">
+<script src="theme.js"></script>
 </head>
 <body>
 <header class="topbar">
@@ -21,6 +22,7 @@
   <button id="shareBtn" title="Choose what to send to a collaborator and download it as a .qco file">Share…</button>
   <button id="attrBtn" class="attrBtn" title="Show or hide who added and edited each excerpt and code">Names: on</button>
   <button id="userBtn" class="userBtn" title="Your name, recorded on the excerpts and codes you add or edit"></button>
+  <button class="themeBtn" title="Light or dark colours. Auto follows your computer's setting. Click to switch.">Theme: Auto</button>
   <button id="backupBtn" class="backupBtn" hidden title="Some of your work is missing or was changed. Click to review and restore it."></button>
   <button id="undoBtn" hidden disabled>↶ Undo</button>
   <button id="keysBtn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button>
@@ -85,6 +87,7 @@
         <input id="typedPath" type="text" placeholder="/Users/you/Documents/my-project">
         <button id="typedOpen">Open</button> <button id="typedNew">Create a project here</button>
       </details>
+      <button class="linkBtn themeBtn" title="Light or dark colours. Auto follows your computer's setting. Click to switch.">Theme: Auto</button>
     </footer>
   </div>
 </section>

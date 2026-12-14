@@ -181,6 +181,9 @@ On the right of the top bar are these buttons:
 - **Names: on / off** shows or hides who added and edited each excerpt and
   code (section 12).
 - **You:** shows your name. Click it to change your name.
+- **Theme: Auto / Light / Dark** sets QCo's colours. Auto follows your
+  computer's light or dark setting. Each click switches to the next choice, and
+  this browser remembers it. The same button is at the bottom of the home page.
 - **Undo** reverts the last saved change (section 14).
 - **?** lists the keyboard shortcuts.
 
@@ -669,6 +672,7 @@ back one level, and Esc closes it.
 | Save | Press ⌘S. |
 | See every excerpt of a code | In the Codebook tab, double-click the code. |
 | Hide or show names | Click **Names: on/off** in the top bar. |
+| Switch to light or dark colours | Click **Theme:** in the top bar or at the bottom of the home page. |
 | Share the project | Click **Share…**, tick what to send, and send the downloaded file. |
 | Open a shared project | Drop the `.qco` file on the home page. |
 | Apply a file to your copy | In the Project window, click **Apply a received file…**, choose per session, then **Apply**. |

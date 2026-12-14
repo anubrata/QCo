@@ -3,12 +3,11 @@
   --accent: #2f6fdb; --hl: #fff1b8; --hl-hover: #ffe27a; --hl-sel: #ffc94a; --hl-filter: #c9e7ff;
   --researcher: #eef1f6; --new: #2e8b57;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #18191b; --panel: #222326; --text: #e8e8ea; --muted: #9a9aa2; --border: #34353a;
-    --accent: #7aa7ff; --hl: #4a4220; --hl-hover: #5e5426; --hl-sel: #7a6a1c; --hl-filter: #1f4566;
-    --researcher: #2a2c31; --new: #5fc28d;
-  }
+/* Dark colours. theme.js sets data-theme on <html>: from the Theme button, or from the computer's setting on Auto. */
+:root[data-theme="dark"] {
+  --bg: #18191b; --panel: #222326; --text: #e8e8ea; --muted: #9a9aa2; --border: #34353a;
+  --accent: #7aa7ff; --hl: #4a4220; --hl-hover: #5e5426; --hl-sel: #7a6a1c; --hl-filter: #1f4566;
+  --researcher: #2a2c31; --new: #5fc28d;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text);
@@ -110,7 +109,7 @@ main { padding: 16px 24px 60px; }
 
 /* ---- editing ---- */
 :root { --danger: #c0392b; --ok: #2e8b57; --warn: #b7791f; --draft: #d7ecff; }
-@media (prefers-color-scheme: dark) { :root { --danger: #ff7b6b; --ok: #5fc28d; --warn: #e0b04a; --draft: #1f3a55; } }
+:root[data-theme="dark"] { --danger: #ff7b6b; --ok: #5fc28d; --warn: #e0b04a; --draft: #1f3a55; }
 .editBadge { font-size: 11px; color: var(--ok); border: 1px solid var(--ok); border-radius: 10px; padding: 1px 8px; }
 button:disabled { opacity: .45; cursor: default; }
 button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -285,12 +284,12 @@ body.resizing { cursor: col-resize; user-select: none; }
 
 /* neighbouring excerpts alternate between three shades */
 :root { --sh0: #ffe3c8; --sh1: #d4e6ff; --sh2: #d5f0d9; --row-hover: #e9f7ec; }
-@media (prefers-color-scheme: dark) { :root { --sh0: #4d3322; --sh1: #23395a; --sh2: #24452e; --row-hover: #1f3326; } }
+:root[data-theme="dark"] { --sh0: #4d3322; --sh1: #23395a; --sh2: #24452e; --row-hover: #1f3326; }
 .ex.shade0 { background: var(--sh0); }
 .ex.shade1 { background: var(--sh1); }
 .ex.shade2 { background: var(--sh2); }
 .ex.shade0:hover, .ex.shade1:hover, .ex.shade2:hover { filter: brightness(0.93); }
-@media (prefers-color-scheme: dark) { .ex.shade0:hover, .ex.shade1:hover, .ex.shade2:hover { filter: brightness(1.25); } }
+[data-theme="dark"] .ex.shade0:hover, [data-theme="dark"] .ex.shade1:hover, [data-theme="dark"] .ex.shade2:hover { filter: brightness(1.25); }
 .ex.match { outline: 2px solid var(--accent); outline-offset: -1px; }
 .ex.selected { background: var(--hl-sel); outline: 2px solid var(--hl-sel); filter: none; }
 
@@ -350,14 +349,15 @@ main#content { font-size: var(--content-fs, 14px); }
 /* ---------- QCo project features ---------- */
 body.noProject #tabs, body.noProject #projBtn, body.noProject #shareBtn, body.noProject #attrBtn, body.noProject #undoBtn { display: none !important; }
 .topbar .projBtn { font-weight: 600; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.topbar .userBtn, .topbar .attrBtn { font-size: 12px; }
+.topbar .userBtn, .topbar .attrBtn, .topbar .themeBtn { font-size: 12px; }
+.homeFoot .themeBtn { margin-left: auto; }
 .attrBtn.off { color: var(--muted); }
 .attr { font-size: 11px; color: var(--muted); margin: 2px 0 4px; }
 #content .attr { font-size: .79em; }
 body.hideAttr .attr { display: none !important; }
 #problemBar { background: #fff4e5; color: #7a4b00; border-bottom: 1px solid #f0c27a; padding: 6px 16px; font-size: 13px; }
 #problemBar ul { margin: 6px 0; max-height: 30vh; overflow: auto; }
-@media (prefers-color-scheme: dark) { #problemBar { background: #3a2a12; color: #f3cf8f; border-color: #6b4a17; } }
+[data-theme="dark"] #problemBar { background: #3a2a12; color: #f3cf8f; border-color: #6b4a17; }
 .status.bad { color: var(--danger); border-color: var(--danger); }
 
 /* ---------- home (start screen) ---------- */
