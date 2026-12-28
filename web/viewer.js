@@ -546,12 +546,6 @@ function renderEditor(box, d) {
   const at = orig && attribution(orig);
   if (at) box.appendChild(at);
   box.appendChild(el("p", "tip", "To change the span, select different text in this turn and choose “Set as span”."));
-  const st = settings();
-  if (st.warn_non_participant_codes && !isPart(state.data, d.speaker)) {
-    const allowed = (st.non_participant_allowed_codes || []).filter((x) => x.trim());
-    box.appendChild(el("p", "tip warn", `This is a ${(st.other_role || "researcher").toLowerCase()} turn. `
-      + (allowed.length ? `In this project it gets only: ${allowed.join(", ")}.` : "In this project it is not coded.")));
-  }
 
   box.appendChild(el("h3", null, `Codes (${d.codes.length})`));
   d.codes.forEach((c, i) => {
@@ -569,6 +563,7 @@ function renderEditor(box, d) {
   box.appendChild(el("h3", null, "Memo"));
   const memo = el("textarea", "memo");
   memo.rows = 3;
+  memo.id = "memoBox";
   memo.value = d.memo;
   memo.oninput = () => { d.memo = memo.value; markDirty(); };
   box.appendChild(memo);
@@ -1051,6 +1046,7 @@ const SHORTCUTS = [
     ["/", "Find a code for the open excerpt"],
     ["N", "Make a new excerpt from the selected text"],
     ["E", "Set the selected text as the open excerpt's span"],
+    ["M", "Jump to the memo box of the open excerpt (Esc leaves the box)"],
     ["J / K", "Open the next / previous excerpt (follows the search and code filter)"],
     ["T", "Switch between Transcript and Excerpts"],
     ["+ / −", "Make the transcript text larger / smaller"],
@@ -1084,6 +1080,14 @@ function openKeys() {
     box.appendChild(dl);
   }
   $("keys").showModal();
+}
+
+function focusMemo() {
+  const m = $("memoBox");
+  if (!m) return;
+  m.scrollIntoView({ block: "nearest" });
+  m.focus();
+  m.setSelectionRange(m.value.length, m.value.length);
 }
 
 function stepExcerpt(dir) {
@@ -1121,7 +1125,10 @@ function setupShortcuts() {
     if (mod && key === "Enter" && state.draft && !document.querySelector("dialog[open]")) { e.preventDefault(); saveDraft(); return; }
     if (document.querySelector("dialog[open]")) return;  // the open window handles its own keys
     if (e.altKey && !mod && /^Digit[1-5]$/.test(e.code)) { e.preventDefault(); switchTab(TABS[+e.code.slice(5) - 1]); return; }
-    if (typing) return;
+    if (typing) {
+      if (e.key === "Escape" && a.id === "memoBox") { e.preventDefault(); a.blur(); }
+      return;
+    }
     if (mod && key === "z" && !e.shiftKey) { e.preventDefault(); undo(); return; }
     if (mod && (key === "Backspace" || key === "Delete")) {
       if (state.tab === "coding" && state.draft && !state.draft.isNew) { e.preventDefault(); deleteDraft(); }
@@ -1133,6 +1140,7 @@ function setupShortcuts() {
     if (key === "/" && state.draft) { e.preventDefault(); openFinder(); }
     else if (key === "n" && !$("selBar").hidden && !$("selNew").hidden) { e.preventDefault(); $("selNew").click(); }
     else if (key === "e" && !$("selBar").hidden && !$("selSpan").hidden) { e.preventDefault(); $("selSpan").click(); }
+    else if (key === "m" && state.draft) { e.preventDefault(); focusMemo(); }
     else if (key === "j") { e.preventDefault(); stepExcerpt(1); }
     else if (key === "k") { e.preventDefault(); stepExcerpt(-1); }
     else if (key === "t") { e.preventDefault(); setMode(state.mode === "transcript" ? "excerpts" : "transcript"); }

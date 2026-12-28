@@ -628,6 +628,8 @@ In the Coding tab:
 - / opens the code finder.
 - N makes a new excerpt from the selected text.
 - E sets the selected text as the open excerpt's span.
+- M jumps to the memo box of the open excerpt. Esc leaves the box, so the
+  other shortcuts work again.
 - J and K open the next and previous excerpt.
 - T switches between Transcript and Excerpts.
 - \+ and - make the transcript text larger and smaller.

@@ -49,6 +49,30 @@ def _cos(matrix, vec):
     return np.asarray((matrix @ vec.T).todense()).ravel()
 
 
+def name_bonus(query, name, path):
+    """Extra score for codes whose name matches what was typed, word by word.
+    An exact name, or a name that starts with the query, scores highest. Then a
+    name that contains the query, then one where every typed word starts a word
+    of the name, then one where every typed word starts a word of the full path
+    (with at least one in the code's own name)."""
+    ql = " ".join(re.findall(r"[a-z0-9]+", (query or "").lower()))
+    if not ql:
+        return 0.0
+    nl = " ".join(re.findall(r"[a-z0-9]+", name.lower()))
+    if nl == ql or nl.startswith(ql):
+        return 0.6
+    if ql in nl:
+        return 0.45
+    toks = ql.split()
+    nw = nl.split()
+    if all(any(w.startswith(t) for w in nw) for t in toks):
+        return 0.3
+    pw = re.findall(r"[a-z0-9]+", path.lower())
+    if any(any(w.startswith(t) for w in nw) for t in toks) and all(any(w.startswith(t) for w in pw) for t in toks):
+        return 0.15
+    return 0.0
+
+
 class CodeIndex:
     def __init__(self, cache_dir):
         self.cache = Path(cache_dir)
@@ -158,6 +182,7 @@ class CodeIndex:
         score = np.zeros(n)
         parts = {}
         ex_sim = None
+        other = np.zeros(n, dtype=bool)
         if q:
             qc = self.char.transform([q])
             qw = self.word.transform([q])
@@ -166,13 +191,14 @@ class CodeIndex:
             s_ev = _cos(self.E, qw)
             if s_ev.max() > 0:
                 s_ev = s_ev / s_ev.max()
-            ql = q.lower()
-            toks = re.findall(r"[a-z0-9]+", ql)
-            bonus = np.array([
-                0.35 if ql in c["name"].lower()
-                else 0.2 if toks and all(any(w.startswith(t) for w in re.findall(r"[a-z0-9]+", c["name"].lower())) for t in toks)
-                else 0.0
-                for c in self.codes])
+            bonus = np.array([name_bonus(q, c["name"], c["path"]) for c in self.codes])
+            # a code whose name matches what was typed is always shown, even if it
+            # has only been used in another session so far
+            # (sessions declared in the codebook still apply)
+            declared_ok = np.array([not workshop or not c["sessions"] or workshop in c["sessions"] for c in self.codes])
+            typed = (bonus > 0) & declared_ok
+            other = typed & ~allowed
+            allowed = allowed | typed
             score = 0.35 * s_name + 0.15 * s_path + 0.2 * s_desc + 0.3 * s_ev + bonus
             parts = {"name": s_name + bonus, "path": s_path, "desc": s_desc, "ev": s_ev}
             ex_sim = _cos(self.X, qw)
@@ -227,6 +253,8 @@ class CodeIndex:
                     why.append("similar coded excerpts")
             if ctx[i] >= 0.25:
                 why.append("used on excerpts like this one")
+            if other[i]:
+                why.append("used in another session so far")
             example = None
             mine = [k for k in self.by_code[i] if same_wk[k]]
             if ex_sim is not None and mine:
@@ -253,7 +281,8 @@ class CodeIndex:
                 continue
             if scope and not (c["path"] == scope or c["path"].startswith(scope + " > ")):
                 continue
-            if workshop and self.used_in[i] and workshop not in self.used_in[i]:
+            if workshop and self.used_in[i] and workshop not in self.used_in[i] and not (
+                    name_bonus(query, c["name"], c["path"]) and (not c["sessions"] or workshop in c["sessions"])):
                 continue
             ev = set()
             for j in self.by_code[i]:

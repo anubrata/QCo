@@ -550,6 +550,22 @@ class TestSecurity(Base):
         self.assertNotIn("Probe reactions > Useful probe", in1)
         self.assertIn("Probe reactions > Useful probe", in2)
 
+    def test_typed_name_finds_code_used_only_in_another_session(self):
+        from qco.search import CodeIndex
+        ix = CodeIndex(self.p.cache)
+        ix.ensure()
+        only1 = [c for i, c in enumerate(ix.codes) if ix.used_in[i] == {"Interview1"} and not c["sessions"]]
+        self.assertTrue(only1, "the sample needs a code used only in Interview1")
+        c = only1[0]
+        words = c["name"].lower().split()
+        for k in range(1, len(words) + 1):
+            got = ix.search(" ".join(words[:k]), "", [], 15, None, "Interview2")
+            self.assertIn(c["path"], [r["path"] for r in got], " ".join(words[:k]))
+        hit = [r for r in got if r["path"] == c["path"]][0]
+        self.assertIn("used in another session so far", hit["why"])
+        # without a typed name it is still kept out of the other session's suggestions
+        self.assertNotIn(c["path"], [r["path"] for r in ix.search("", "", [], 50, None, "Interview2")])
+
 
 class TestServer(Base):
     def test_http_flow(self):
